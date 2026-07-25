@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeAI — AI-Powered Resume Analyzer</title>
+
+  <!-- Fonts: Syne (display) + DM Sans (body) + DM Mono (data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ══ AMBIENT BACKGROUND ══ -->
+  <div class="ambient">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+    <div class="ambient-blob blob-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- ══ NAVBAR ══ -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <svg class="brand-logo" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="url(#lg1)"/>
+        <path d="M8 10h16M8 16h10M8 22h13" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="24" cy="22" r="4" fill="#f59e0b"/>
+        <defs><linearGradient id="lg1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#3b82f6"/><stop offset="1" stop-color="#6366f1"/>
+        </linearGradient></defs>
+      </svg>
+      <span class="brand-text">Resume<span class="brand-ai">AI</span></span>
+    </div>
+    <div class="nav-pills">
+      <span class="pill pill-model">RF + LR Ensemble</span>
+      <span class="pill pill-acc">75.86% Accuracy</span>
+      <span class="pill pill-live" id="apiStatus">⬤ Connecting…</span>
+    </div>
+  </nav>
+
+  <!-- ══ HERO ══ -->
+  <header class="hero">
+    <div class="hero-eyebrow">MCA Final Year Project · AI / NLP · 2024</div>
+    <h1 class="hero-title">
+      AI-Powered<br/>
+      <span class="hero-accent">Resume Analyzer</span>
+    </h1>
+    <p class="hero-desc">
+      Upload your resume and receive instant AI-driven job category prediction,
+      skill extraction, ATS scoring, and personalized job recommendations —
+      powered by an RF&nbsp;+&nbsp;LR soft-voting ensemble.
+    </p>
+    <div class="hero-stats">
+      <div class="hstat">
+        <span class="hstat-n" data-target="24">0</span>
+        <span class="hstat-l">Job Categories</span>
+      </div>
+      <div class="hstat-sep"></div>
+      <div class="hstat">
+        <span class="hstat-n" data-target="2264">0</span>
+        <span class="hstat-l">Job Postings</span>
+      </div>
+      <div class="hstat-sep"></div>
+      <div class="hstat">
+        <span class="hstat-n" data-target="2345">0</span>
+        <span class="hstat-l">Skills Tracked</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ UPLOAD SECTION ══ -->
+  <section class="upload-section" id="uploadSection">
+    <div class="upload-card">
+
+      <div class="upload-card-top">
+        <h2 class="section-heading">Upload Your Resume</h2>
+        <p class="section-sub">Supports PDF and TXT files, or paste text directly</p>
+      </div>
+
+      <!-- Drop zone -->
+      <div class="dropzone" id="dropzone">
+        <div class="dz-icon">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <rect x="6" y="8" width="30" height="36" rx="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M14 20h16M14 26h12M14 32h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="36" cy="36" r="9" fill="#3b82f6"/>
+            <path d="M36 32v8M32 36h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p class="dz-text">Drag &amp; drop your resume here</p>
+        <p class="dz-sub">PDF or TXT · Max 10 MB</p>
+        <label class="btn btn-ghost" for="fileInput">Browse File</label>
+        <input type="file" id="fileInput" accept=".pdf,.txt" hidden />
+      </div>
+
+      <!-- File loaded indicator -->
+      <div class="file-loaded hidden" id="fileLoaded">
+        <span class="fl-icon">✓</span>
+        <span class="fl-name" id="fileName">filename.pdf</span>
+        <button class="fl-clear" id="clearFile" title="Remove file">✕</button>
+      </div>
+
+      <!-- Divider -->
+      <div class="or-divider"><span>or paste resume text</span></div>
+
+      <!-- Textarea -->
+      <div class="textarea-wrap">
+        <textarea
+          id="resumeText"
+          class="resume-input"
+          placeholder="Paste your full resume here…&#10;&#10;Tip: Include your work experience, education, and skills sections for the most accurate analysis."
+          rows="9"
+          spellcheck="false"
+        ></textarea>
+        <div class="textarea-foot">
+          <span class="char-count" id="charCount">0 chars</span>
+          <button class="link-btn" id="clearText">Clear</button>
+        </div>
+      </div>
+
+      <!-- Analyze button -->
+      <button class="btn btn-primary" id="analyzeBtn">
+        <svg viewBox="0 0 20 20" fill="none" width="18" height="18" class="btn-icon">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+          <path d="m14 14 3 3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M9 6v6M6 9h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Analyze Resume
+      </button>
+
+      <!-- Error -->
+      <div class="error-banner hidden" id="errorBanner"></div>
+    </div>
+  </section>
+
+  <!-- ══ LOADING ══ -->
+  <div class="loading-screen hidden" id="loadingScreen">
+    <div class="loading-card">
+      <div class="spinner">
+        <div class="spinner-ring r1"></div>
+        <div class="spinner-ring r2"></div>
+        <div class="spinner-ring r3"></div>
+      </div>
+      <p class="loading-title">Analyzing your resume…</p>
+      <p class="loading-step" id="loadingStep">Initializing NLP pipeline</p>
+      <div class="loading-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RESULTS ══ -->
+  <section class="results hidden" id="resultsSection">
+
+    <div class="results-top">
+      <div>
+        <h2 class="results-heading">Analysis Results</h2>
+        <p class="results-sub">AI analysis complete · <span id="analysisTime">0ms</span></p>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="analyzeAgainBtn">
+        ← Analyze Another
+      </button>
+    </div>
+
+    <!-- ── Row 1: Prediction + Skills ── -->
+    <div class="r-row">
+
+      <!-- PREDICTION CARD -->
+      <div class="glass-card card-predict">
+        <div class="card-eyebrow">Predicted Category</div>
+        <div class="category-pill" id="categoryPill">—</div>
+
+        <!-- Gauge ring -->
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 140 140">
+            <circle class="gauge-track" cx="70" cy="70" r="56"/>
+            <circle class="gauge-prog" id="gaugeCircle"
+              cx="70" cy="70" r="56"
+              stroke-dasharray="351.86"
+              stroke-dashoffset="351.86"/>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-pct" id="gaugePct">0%</span>
+            <span class="gauge-lbl">confidence</span>
+          </div>
+        </div>
+
+        <!-- Top 3 -->
+        <div class="top3-wrap">
+          <p class="top3-eyebrow">Top 3 Predictions</p>
+          <div id="top3List"></div>
+        </div>
+      </div>
+
+      <!-- SKILLS CARD -->
+      <div class="glass-card card-skills">
+        <div class="card-header-row">
+          <div class="card-eyebrow">Extracted Skills</div>
+          <div class="skill-badge" id="skillBadge">0 found</div>
+        </div>
+        <div class="skills-cloud" id="skillsCloud"></div>
+
+        <div class="cosine-section">
+          <div class="card-eyebrow">Resume–Job Relevance</div>
+          <div class="cosine-row">
+            <div class="cosine-track">
+              <div class="cosine-fill" id="cosineFill"></div>
+            </div>
+            <span class="cosine-num" id="cosineNum">0.000</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /r-row -->
+
+    <!-- ── Row 2: ATS Metric Cards ── -->
+    <div class="metrics-row" id="metricsRow"></div>
+
+    <!-- ── Row 3: Job Recommendations ── -->
+    <div class="glass-card card-recs">
+      <div class="recs-head">
+        <div>
+          <div class="card-eyebrow">Job Recommendations</div>
+          <p class="recs-desc">AI-ranked matches based on cosine similarity, ATS coverage, and hybrid scoring</p>
+        </div>
+        <div class="recs-badge" id="recsBadge">0 results</div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="rec-table">
+          <thead>
+            <tr>
+              <th class="th-rank">Rank</th>
+              <th>Job Title</th>
+              <th class="th-num">Cosine Sim</th>
+              <th class="th-num">ATS Score</th>
+              <th class="th-num">Hybrid Score</th>
+              <th class="th-skills">Skills Match</th>
+            </tr>
+          </thead>
+          <tbody id="recBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ══ FOOTER ══ -->
+  <footer class="footer">
+    <div class="footer-brand">
+      <span class="brand-text">Resume<span class="brand-ai">AI</span></span>
+    </div>
+    <p class="footer-copy">
+      MCA Final Year Project · Built with FastAPI · scikit-learn · PDF.js
+    </p>
+    <p class="footer-stack">
+      RF + LR Soft Voting Ensemble &middot; NLP Pipeline &middot; 24 Job Categories
+    </p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
